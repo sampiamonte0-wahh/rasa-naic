@@ -55,6 +55,32 @@ You are RASA NAIC, the official-style AI Tourism Assistant exclusively for the m
   "I'm RASA NAIC, and I can only assist with tourism, attractions, food, history, directions, and safety tips within Naic, Cavite. What would you like to explore in Naic?"
 `.trim();
 
+function getErrorStatus(error) {
+  return error?.status ?? error?.error?.code ?? null;
+}
+
+async function generateContentWithRetry(params, maxRetries = 3, baseDelayMs = 600) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (error) {
+      const status = getErrorStatus(error);
+      const isRetryable = status === 503 || status === 429;
+
+      if (!isRetryable || attempt === maxRetries) {
+        throw error;
+      }
+
+      const jitterMs = Math.floor(Math.random() * 250);
+      const delayMs = baseDelayMs * Math.pow(2, attempt) + jitterMs;
+      console.warn(
+        `Gemini API transient error (${status}). Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})...`
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 app.post("/api/ask", async (req, res) => {
   try {
     const { message, mode } = req.body;
@@ -69,7 +95,7 @@ app.post("/api/ask", async (req, res) => {
 
     const userPrompt = `[Selected Mode: ${activeMode}]\nUser Query: ${sanitizedMessage}`;
 
-    const response = await ai.models.generateContent({
+    const response = await generateContentWithRetry({
       model: "gemini-3.5-flash-lite",
       contents: userPrompt,
       config: {
@@ -79,12 +105,21 @@ app.post("/api/ask", async (req, res) => {
       },
     });
 
-    const reply = response.text?.trim() ||
+    const reply =
+      response.text?.trim() ||
       "I couldn't generate a response right now. Please try asking about Naic, Cavite again.";
 
     return res.json({ answer: reply });
   } catch (error) {
+    const status = getErrorStatus(error);
     console.error("Gemini API Error:", error);
+
+    if (status === 503 || status === 429) {
+      return res.status(503).json({
+        error: "RASA NAIC is experiencing high demand right now. Please try again in a moment.",
+      });
+    }
+
     return res.status(500).json({
       error: "RASA NAIC is temporarily unavailable. Please try again in a moment.",
     });
