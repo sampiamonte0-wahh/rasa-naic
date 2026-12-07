@@ -55,30 +55,46 @@ You are RASA NAIC, the official-style AI Tourism Assistant exclusively for the m
   "I'm RASA NAIC, and I can only assist with tourism, attractions, food, history, directions, and safety tips within Naic, Cavite. What would you like to explore in Naic?"
 `.trim();
 
+const MODELS_TO_TRY = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+
 function getErrorStatus(error) {
   return error?.status ?? error?.error?.code ?? null;
 }
 
-async function generateContentWithRetry(params, maxRetries = 3, baseDelayMs = 600) {
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await ai.models.generateContent(params);
-    } catch (error) {
-      const status = getErrorStatus(error);
-      const isRetryable = status === 503 || status === 429;
+async function generateWithRetryAndFallback(baseParams, retriesPerModel = 2, baseDelayMs = 500) {
+  let lastError;
 
-      if (!isRetryable || attempt === maxRetries) {
-        throw error;
+  for (const model of MODELS_TO_TRY) {
+    for (let attempt = 0; attempt <= retriesPerModel; attempt++) {
+      try {
+        return await ai.models.generateContent({
+          ...baseParams,
+          model,
+        });
+      } catch (error) {
+        lastError = error;
+        const status = getErrorStatus(error);
+        const isTransient = status === 503 || status === 429;
+
+        if (!isTransient) {
+          throw error;
+        }
+
+        if (attempt < retriesPerModel) {
+          const jitterMs = Math.floor(Math.random() * 200);
+          const delayMs = baseDelayMs * Math.pow(2, attempt) + jitterMs;
+          console.warn(
+            `Model ${model} returned ${status}. Retrying in ${delayMs}ms (attempt ${attempt + 1}/${retriesPerModel})...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        } else {
+          console.warn(`Model ${model} exhausted retries (${status}). Trying fallback model if available...`);
+        }
       }
-
-      const jitterMs = Math.floor(Math.random() * 250);
-      const delayMs = baseDelayMs * Math.pow(2, attempt) + jitterMs;
-      console.warn(
-        `Gemini API transient error (${status}). Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})...`
-      );
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
+
+  throw lastError;
 }
 
 app.post("/api/ask", async (req, res) => {
@@ -95,8 +111,7 @@ app.post("/api/ask", async (req, res) => {
 
     const userPrompt = `[Selected Mode: ${activeMode}]\nUser Query: ${sanitizedMessage}`;
 
-    const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash-lite",
+    const response = await generateWithRetryAndFallback({
       contents: userPrompt,
       config: {
         systemInstruction: RASA_SYSTEM_PROMPT,
@@ -112,7 +127,10 @@ app.post("/api/ask", async (req, res) => {
     return res.json({ answer: reply });
   } catch (error) {
     const status = getErrorStatus(error);
-    console.error("Gemini API Error:", error);
+    console.error("Gemini API Error:", {
+      status,
+      message: error?.message,
+    });
 
     if (status === 503 || status === 429) {
       return res.status(503).json({
