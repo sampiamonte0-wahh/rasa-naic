@@ -2,6 +2,7 @@
   "name": "rasa-naic",
   "version": "1.0.0",
   "description": "RASA NAIC - OwlBot-style AI Tourism Assistant for Naic, Cavite",
+  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
