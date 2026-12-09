@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RASA NAIC – Your AI Guide to Naic, Cavite</title>
-  <meta name="description" content="RASA NAIC is an AI tourism assistant for Naic, Cavite, Philippines. Ask questions, plan a day trip, and find local food.">
+  <meta name="description" content="RASA NAIC is an AI tourism assistant for Naic, Cavite, Philippines. Discover Naic destinations, plan a day trip, and find local food stops.">
   <meta name="theme-color" content="#0F3D2E">
   <!-- Optional: paste a browser-restricted Google Maps JavaScript API key here to use Google Maps.
        If left empty, a built-in map locked to Naic is shown instead. -->
@@ -62,10 +62,11 @@
             <strong>RASA</strong>
             <small id="mode-label">Mode: Ask a Question</small>
           </div>
+          <button type="button" class="new-chat-btn" id="new-chat-btn">New Chat</button>
         </div>
 
         <div class="messages" id="messages" aria-live="polite">
-          <div class="msg bot">Kumusta! 👋 I'm <b>RASA</b>, your guide to <b>Naic, Cavite</b>. Ask me about the church, Casa Hacienda, Torres Farm, the beaches, schools, restaurants, or local food.</div>
+          <div class="msg bot">Kumusta! 👋 I'm <b>RASA</b>, your guide to <b>Naic, Cavite</b>. Ask me about travel destinations, day-trip itineraries, beaches, resorts, local food spots, or directions within Naic!</div>
         </div>
 
         <div class="attach-preview" id="attach-preview" hidden>
@@ -75,7 +76,7 @@
         </div>
 
         <form class="composer" id="composer" autocomplete="off">
-          <input type="text" id="chat-input" placeholder="Ask anything about Naic…" aria-label="Your message" maxlength="600">
+          <input type="text" id="chat-input" placeholder="Ask about Naic destinations or itineraries…" aria-label="Your message" maxlength="600">
           <button type="submit" class="send-btn" id="send-btn">Send</button>
         </form>
 
