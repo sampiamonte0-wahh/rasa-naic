@@ -12,11 +12,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 10mb so photo attachments (base64 data URLs from app.js) don't hit "Payload Too Large"
-app.use(express.json({ limit: "10mb" }));
-// Serve frontend from project root (index.html / app.js / style.css live here),
-// plus public/ if you later move them there.
-app.use(express.static(__dirname));
+// Allow base64 photo attachments from the client
+app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 if (!process.env.GEMINI_API_KEY) {
@@ -59,28 +56,46 @@ You are RASA NAIC, the official-style AI Tourism Assistant exclusively for the m
   "I'm RASA NAIC, and I can only assist with tourism, attractions, food, history, directions, and safety tips within Naic, Cavite. What would you like to explore in Naic?"
 `.trim();
 
+function parseDataUrl(dataUrl) {
+  if (typeof dataUrl !== "string") return null;
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) return null;
+  return {
+    mimeType: match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase(),
+    data: match[2],
+  };
+}
+
 app.post("/api/ask", async (req, res) => {
   try {
-    const { message, mode } = req.body;
-    // Photo attachments are accepted but not sent to the text model yet.
-    // (Previously they crashed the request at the 16kb body limit.)
+    const { message, mode, image } = req.body || {};
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "Please enter a question about Naic, Cavite." });
     }
 
-    const sanitizedMessage = message.trim().slice(0, 600);
-    const MODE_MAP = {
-      ask: "Ask a Question", daytrip: "Plan a Day Trip", food: "Find Local Food",
-      "Ask a Question": "Ask a Question", "Plan a Day Trip": "Plan a Day Trip", "Find Local Food": "Find Local Food",
-    };
-    const activeMode = MODE_MAP[mode] || "Ask a Question";
+    const sanitizedMessage = message.trim().slice(0, 1000);
+    const allowedModes = ["Ask a Question", "Plan a Day Trip", "Find Local Food"];
+    const activeMode = allowedModes.includes(mode) ? mode : "Ask a Question";
 
-    const userPrompt = `[Selected Mode: ${activeMode}]\nUser Query: ${sanitizedMessage}`;
+    const promptText = `[Selected Mode: ${activeMode}]\nUser Query: ${sanitizedMessage}`;
+    const parsedImg = image ? parseDataUrl(image) : null;
+
+    const contents = parsedImg
+      ? [
+          {
+            inlineData: {
+              mimeType: parsedImg.mimeType,
+              data: parsedImg.data,
+            },
+          },
+          promptText,
+        ]
+      : promptText;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: userPrompt,
+      model: "gemini-2.5-flash",
+      contents,
       config: {
         systemInstruction: RASA_SYSTEM_PROMPT,
         temperature: 0.2,
@@ -88,7 +103,8 @@ app.post("/api/ask", async (req, res) => {
       },
     });
 
-    const reply = response.text?.trim() ||
+    const reply =
+      response.text?.trim() ||
       "I couldn't generate a response right now. Please try asking about Naic, Cavite again.";
 
     return res.json({ answer: reply });
@@ -98,26 +114,6 @@ app.post("/api/ask", async (req, res) => {
       error: "RASA NAIC is temporarily unavailable. Please try again in a moment.",
     });
   }
-});
-
-// Must come AFTER the routes that use express.json, but BEFORE listen.
-// Converts Express body-parser errors (e.g. still-too-large) to JSON.
-app.use((err, req, res, next) => {
-  if (err && err.type === "entity.too.large") {
-    return res.status(413).json({ error: "Photo is too large. Please try a smaller photo." });
-  }
-  if (err && err instanceof SyntaxError) {
-    return res.status(400).json({ error: "Invalid request." });
-  }
-  return next(err);
-});
-
-app.get("/api/health", (req, res) => res.json({ ok: true }));
-
-// SPA fallback: any non-API GET returns index.html so / loads the app
-app.get("*", (req, res) => {
-  if (req.path.startsWith("/api/")) return res.status(404).json({ error: "Not found" });
-  res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.listen(PORT, () => {
