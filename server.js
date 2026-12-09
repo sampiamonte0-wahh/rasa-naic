@@ -12,12 +12,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Allow base64 photo attachments from the client
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 if (!process.env.GEMINI_API_KEY) {
-  console.error("ERROR: GEMINI_API_KEY is missing in .env");
+  console.error("ERROR: GEMINI_API_KEY is missing in environment variables");
   process.exit(1);
 }
 
@@ -94,7 +93,7 @@ app.post("/api/ask", async (req, res) => {
       : promptText;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents,
       config: {
         systemInstruction: RASA_SYSTEM_PROMPT,
