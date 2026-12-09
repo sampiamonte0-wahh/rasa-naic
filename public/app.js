@@ -1,5 +1,5 @@
 /* RASA NAIC – frontend logic
-* Talks to the existing backend at POST /api/ask with { message, mode }.
+* Talks to the existing backend at POST /api/ask with { message, mode, image? }.
 * No API keys or system prompts live in this file.
 */
 (function () {
@@ -128,7 +128,7 @@
     thinking.innerHTML = 'RASA is thinking<span class="dots"></span>';
 
     try {
-      const body = { message, mode };
+      const body = { message, mode: MODES[mode].label };
       if (img) body.image = img;
       const res = await fetch("/api/ask", {
         method: "POST",
@@ -144,7 +144,7 @@
       } else {
         addMsg("bot", extractReply(data) || "Sorry, I didn't get an answer. Please try asking again.");
       }
-    } catch (err) {
+    } catch (_) {
       thinking.remove();
       addMsg("bot", "Sorry, RASA can't reach the server right now. Check your connection and try again.", { cls: "error" });
     } finally {
@@ -317,7 +317,7 @@
     { name: "Naic Police Station", lat: 14.3185, lng: 120.7700, cats: ["safety"], img: "naic-hall.jpg" },
   ];
   let currentFilter = "all";
-  let mapApi = null; // { applyFilter(f) }
+  let mapApi = null;
 
   function infoContent(p, onAsk) {
     const wrap = document.createElement("div");
@@ -423,9 +423,9 @@
     const btnOut = $(".nm-out", root);
 
     let z = NAIC.startZoom, cx = 0, cy = 0, w = 0, h = 0, minZ = NAIC.minZoom;
-    let ox = 0, oy = 0; // origin (top-left of bounds) in world px at zoom z
+    let ox = 0, oy = 0;
     const tileCache = new Map();
-    let openPopup = null; // { p, el }
+    let openPopup = null;
 
     const pins = PLACES.map((p) => {
       const b = document.createElement("button");
@@ -512,7 +512,6 @@
       ["pointerdown", "wheel", "dblclick"].forEach((ev) => pop.addEventListener(ev, (e) => e.stopPropagation()));
       markL.appendChild(pop);
       openPopup = { p, el: pop };
-      // Pan so the popup has room above the pin.
       cx = lon2x(p.lng, z);
       cy = lat2y(p.lat, z) - h * 0.28;
       render();
@@ -533,7 +532,6 @@
       render();
     }
 
-    // Drag + pinch
     const ptrs = new Map();
     let pinchStart = 0, dragged = false;
     root.addEventListener("pointerdown", (e) => {
