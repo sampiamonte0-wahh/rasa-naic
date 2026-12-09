@@ -74,7 +74,7 @@
   );
   function modeIntro(m) {
     if (m === "daytrip") return "🗺️ Day Trip mode! Tell me who's coming, your budget, and what you like (history, beach, Torres Farm, food) and I'll plan your Naic day.";
-    if (m === "food") return "🍲 Food mode! Ask me where to eat in Naic: palengke eats, merienda, or a sit-down meal.";
+    if (m === "food") return "🍲 Food mode! Ask me where to eat in Naic: palengke eats, merienda, fast food, or a sit-down meal.";
     return "💬 Ask me anything about Naic, Cavite.";
   }
 
