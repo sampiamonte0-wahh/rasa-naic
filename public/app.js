@@ -83,6 +83,9 @@
     'Kumusta! 👋 I\'m <b>RASA</b>, your guide to <b>Naic, Cavite</b>. Ask me about travel destinations, day-trip itineraries, beaches, resorts, local food spots, or directions within Naic!';
   let attachment = null; // { dataUrl }
   let busy = false;
+  // Conversation history sent to the server so follow-ups work.
+  // e.g. 'remove the beach' / 'what was the first place?' need this.
+  let chatHistory = []; // [{role:'user'|'assistant', text:''}]
 
   function addMsg(who, text, opts) {
     const el = document.createElement("div");
@@ -116,6 +119,7 @@
   }
 
   function resetChat() {
+    chatHistory = [];
     if (busy) return;
     if (listening && rec) {
       rec.stop();
@@ -139,6 +143,8 @@
     if (!message) { input.focus(); return; }
 
     const img = attachment ? attachment.dataUrl : null;
+    chatHistory.push({ role: "user", text: message });
+    chatHistory = chatHistory.slice(-12);
     addMsg("user", message, { image: img });
     input.value = "";
     clearAttachment();
@@ -149,7 +155,7 @@
     thinking.innerHTML = 'RASA is thinking<span class="dots"></span>';
 
     try {
-      const body = { message, mode: MODES[mode].label };
+      const body = { message, mode: MODES[mode].label, history: chatHistory.slice(0, -1) }; // all prior turns, not the current one (sent separately)
       if (img) body.image = img;
       const res = await fetch("/api/ask", {
         method: "POST",
@@ -163,7 +169,10 @@
         const errText = (data && data.error) || extractReply(data) || "";
         addMsg("bot", "Sorry, RASA couldn't answer right now" + (errText ? ": " + errText : ".") + " Please try again.", { cls: "error" });
       } else {
-        addMsg("bot", extractReply(data) || "Sorry, I didn't get an answer. Please try asking again.");
+        const replyText = extractReply(data) || "Sorry, I didn't get an answer. Please try asking again.";
+        chatHistory.push({ role: "assistant", text: replyText });
+        chatHistory = chatHistory.slice(-12);
+        addMsg("bot", replyText);
       }
     } catch (_) {
       thinking.remove();
