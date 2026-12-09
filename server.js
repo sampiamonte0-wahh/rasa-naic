@@ -12,7 +12,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: "16kb" }));
+// 10mb so photo attachments (base64 data URLs from app.js) don't hit "Payload Too Large"
+app.use(express.json({ limit: "10mb" }));
 // Serve frontend from project root (index.html / app.js / style.css live here),
 // plus public/ if you later move them there.
 app.use(express.static(__dirname));
@@ -61,6 +62,8 @@ You are RASA NAIC, the official-style AI Tourism Assistant exclusively for the m
 app.post("/api/ask", async (req, res) => {
   try {
     const { message, mode } = req.body;
+    // Photo attachments are accepted but not sent to the text model yet.
+    // (Previously they crashed the request at the 16kb body limit.)
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "Please enter a question about Naic, Cavite." });
@@ -95,6 +98,18 @@ app.post("/api/ask", async (req, res) => {
       error: "RASA NAIC is temporarily unavailable. Please try again in a moment.",
     });
   }
+});
+
+// Must come AFTER the routes that use express.json, but BEFORE listen.
+// Converts Express body-parser errors (e.g. still-too-large) to JSON.
+app.use((err, req, res, next) => {
+  if (err && err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Photo is too large. Please try a smaller photo." });
+  }
+  if (err && err instanceof SyntaxError) {
+    return res.status(400).json({ error: "Invalid request." });
+  }
+  return next(err);
 });
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
