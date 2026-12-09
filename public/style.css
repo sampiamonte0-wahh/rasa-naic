@@ -59,25 +59,25 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
   object-fit: cover;
   background: #2d4a3f;
 }
-/* mobile: first tile (naic-beach-aerial.jpg) spans 2 columns */
+/* mobile: 3 cols × 5 rows = 15 cells → first tile spans 2 */
 .collage img:nth-child(1) { grid-column: span 2; }
 
 @media (min-width: 640px) {
+  /* 4 cols × 4 rows = 16 cells → 2 tiles span 2 */
   .collage { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); }
   .collage img:nth-child(1), .collage img:nth-child(10) { grid-column: span 2; }
 }
 @media (min-width: 1000px) {
-  /* 7 cols × 2 rows = 14 cells; tile 1 spans 2 cols so naic-beach-aerial.jpg stands out */
+  /* 7 cols × 2 rows = 14 cells, one per photo */
   .collage { grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(2, 1fr); }
-  .collage img:nth-child(1) { grid-column: span 2; }
-  .collage img:nth-child(10) { grid-column: auto; }
+  .collage img:nth-child(1), .collage img:nth-child(10) { grid-column: auto; }
 }
 
 .collage-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(rgba(15, 61, 46, 0.58), rgba(15, 61, 46, 0.82));
+  background: linear-gradient(rgba(15, 61, 46, 0.65), rgba(15, 61, 46, 0.85));
 }
 
 /* ===== Hero ===== */
