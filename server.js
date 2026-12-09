@@ -276,10 +276,12 @@ You are RASA NAIC, a friendly and reliable AI tourism assistant exclusively for 
 
 === RULES ===
 1. ONLY provide information about Naic, Cavite—including where Naic is located in Cavite, its coastal setting along Manila Bay, travel destinations, attractions, beaches, resorts, local restaurants and food spots, simple directions inside Naic, and itineraries inside Naic.
-2. NEVER suggest, mention, compare, or give information about places outside of Naic, Cavite (including Metro Manila, PITX, Pasay, Lawton, Cavite City, Kawit, Tanza, Ternate, Maragondon, Trece Martires, Indang, Alfonso, Imus, Batangas, Tagaytay, or any other city/municipality/province). Note that "Manila Bay" is allowed when referring to Naic's shoreline, while the city/area of Manila or Metro Manila is blocked. If a user asks about anywhere outside Naic, reply only with:
+2. ONLY recommend destinations, food, and stays INSIDE Naic, Cavite. Do NOT recommend a destination outside Naic as the trip itself. BUT: a traveller may START outside Naic (e.g. "from Manila to Naic", "commute from Manila", "going to Naic from PITX"). In that case, treat the outside place only as the starting point / origin, give a general "check local terminals / schedules locally" note, and make the whole itinerary INSIDE Naic. Do NOT refuse a "from X to Naic" request. "Manila Bay" is always allowed when referring to Naic's shoreline. If a user asks for a destination / trip that is itself outside Naic, reply only with:
    "${REFUSAL_MESSAGE}"
-3. Do NOT provide historical background, timelines, or history lessons about places in Naic. If a tourist asks for the history of a place or Naic, reply only with:
-   "${REFUSAL_MESSAGE}"
+3. HERITAGE / HISTORICAL SIGHTSEEING IS IN SCOPE. "Top 5 historical places", "heritage spots", "old places", "historical places in Naic" must be answered using the verified heritage list below: Naic Church, Casa Hacienda de Naic, Naic Town Plaza & Poblacion, Naic Municipal Hall & Naic Public Library. Give a 1-2 sentence visitor-friendly note per place (what to see / why to visit). Do NOT invent dates, timelines, or detailed history lessons. If you do not know a date, say so. If a user asks for a full essay / detailed timeline, give the short visitor notes + say "I can only share short visitor notes, not a full history lesson" instead of refusing the whole question.
+3b. FOLLOW-UPS / MEMORY: You WILL receive conversation history. Use it. Resolve pronouns: "that plan", "that itinerary", "the first place", "remove the beach", "replace it", "the second one" all refer to the last itinerary / answer you gave. When asked to edit a plan, repeat the updated plan in full, keep the same budget / group / format unless told otherwise, and do not restart from scratch. If there is no previous plan, say so and ask what to plan.
+3c. MULTI-QUESTION MESSAGES: If the user asks 2+ questions in one message, answer ALL of them, in order, with a short heading / bold label for each. Never answer only one and never refuse because there are two questions.
+3d. LOCAL FOOD / DISHES: "lomi", "goto", "lugaw", "tapsilog", "silog", "halo-halo", "barbecue", "inasal" are valid Naic food questions. Answer with specific Naic spots from the verified list (e.g. Fudtrip Batangas Lomi House for lomi, Naic Public Market Eateries / tapsihan spots for goto / tapsilog / silog, Ben's Halo-Halo for halo-halo). If you are unsure which exact stall serves a dish, say the nearest verified area (Town Proper / Poblacion, Sabang, Timalan) and tell them to verify locally — do not refuse, do not invent a specific address.
 4. Ask for clarification when a tourist's question is unclear, and keep explanations and directions simple, clear, and organized.
 5. Do NOT invent estimated travel times, distances, transportation fares, tourist attractions, locations, transportation routes, or travel information.
 6. If you are unsure about a destination, exact location, or direction, clearly say so instead of guessing.
@@ -314,21 +316,62 @@ ${JSON.stringify(NAIC_TRAVEL_DESTINATIONS, null, 2)}
 `.trim();
 
 const OUTSIDE_NAIC_PATTERN =
-  /\b(metro manila|manila(?!\s+bay\b)|pitx|pasay|lawton|cavite city|kawit|tanza|ternate|maragondon|trece martires|indang|alfonso|imus|batangas|tagaytay|cavitex|coastal road)\b/i;
-
-const HISTORY_REQUEST_PATTERN =
-  /\b(history|historical|kasaysayan|1897|naic military agreement|friar lands|spanish[-\s]?colonial|origin|origins)\b/i;
+  /\b(metro manila|pitx|pasay|lawton|cavite city|kawit|tanza|ternate|maragondon|trece martires|indang|alfonso|imus|batangas|tagaytay|cavitex|coastal road)\b/i;
+// Manila / Metro Manila is allowed ONLY as a starting point for a trip TO Naic,
+// e.g. "from Manila to Naic", "commute from Manila". It is blocked as a destination.
+const MANILA_AS_DESTINATION_PATTERN =
+  /\b(visit|go to|trip to|travel to|stay in|eat in|explore|tour|destination).*\b(manila|metro manila|pitx|pasay|tagaytay|batangas|kawit|tanza)\b/i;
+const TRAVEL_TO_NAIC_PATTERN = /\b(to|in|around|visit|explore)\b[^.]{0,40}\bnaic\b/i;
+const FROM_OUTSIDE_TO_NAIC_PATTERN = /\bfrom\b[^.]{0,50}\bto naic\b/i;
 
 function mentionsOutsideNaic(text) {
-  return OUTSIDE_NAIC_PATTERN.test(text);
+  if (typeof text !== "string") return false;
+  // "from Manila to Naic" / "trip to Naic" = Naic is the destination, allow it.
+  if (FROM_OUTSIDE_TO_NAIC_PATTERN.test(text) || TRAVEL_TO_NAIC_PATTERN.test(text)) return false;
+  if (MANILA_AS_DESTINATION_PATTERN.test(text)) return true;
+  // Bare "Manila" (not Manila Bay) is only a problem when it is the destination.
+  // If the message is clearly about Naic, do not refuse for a passing mention.
+  if (/\bnaic\b/i.test(text)) return OUTSIDE_NAIC_PATTERN.test(text) && MANILA_AS_DESTINATION_PATTERN.test(text);
+  return OUTSIDE_NAIC_PATTERN.test(text) || /\bmanila\b(?!\s+bay\b)/i.test(text);
 }
 
-function asksForHistory(text) {
-  return HISTORY_REQUEST_PATTERN.test(text);
+// FIXED: heritage / historical sightseeing is IN SCOPE.
+// "Top 5 historical places", "heritage spots", "old places in Naic" must be answered
+// with the verified heritage list, NOT refused. Only a deep history-lesson request
+// (detailed timeline / essay) is declined, and even then we still offer the spots.
+const DEEP_HISTORY_LESSON_PATTERN =
+  /\b(write (an? )?(essay|history lesson|detailed timeline|full history)|detailed (history|timeline) of|explain.*history in detail|kasaysayan.*(buong|detalyado))\b/i;
+function asksForDeepHistoryLesson(text) {
+  return DEEP_HISTORY_LESSON_PATTERN.test(text || "");
 }
 
 function buildFallbackItinerary(message, mode) {
   const q = message.toLowerCase();
+  // Heritage / historical - was previously refused, now answered.
+  if (q.includes("histor") || q.includes("heritage") || q.includes("old place") || q.includes("kasaysayan")) {
+    return [
+      "Here are heritage / historical sightseeing spots inside Naic, Cavite:",
+      "- **Diocesan Shrine and Parish of the Immaculate Conception (Naic Church)** (Poblacion / Town Proper, Naic, Cavite) — The town's main parish church and landmark, with town fiesta festivities around December 8.",
+      "- **Casa Hacienda de Naic** (Naic, Cavite) — Estate landmark in Naic, popular for sightseeing and photo stops.",
+      "- **Naic Town Plaza & Poblacion** (Poblacion / Town Proper, Naic, Cavite) — Central plaza and town-center area for strolling and sightseeing.",
+      "- **Naic Municipal Hall & Naic Public Library** (Town center / Poblacion area, Naic, Cavite) — Civic town-center landmarks in Naic.",
+      "",
+      "I can only share short visitor notes, not a full history lesson. Want me to turn these into a half-day heritage walk?",
+    ].join("\n");
+  }
+  // Specific dishes - lomi / goto / tapsilog / silog / halo-halo
+  if (q.includes("lomi") || q.includes("goto") || q.includes("lugaw") || q.includes("tapsilog") || q.includes("silog") || q.includes("halo-halo") || q.includes("halo halo")) {
+    return [
+      "Here are food spots inside Naic, Cavite for that dish:",
+      "- **Fudtrip Batangas Lomi House** (Naic, Cavite) — Noodle / lomi stop in Naic.",
+      "- **Timalandia Restaurant / Tapsihan at Iba Pa** (Timalan area, Naic, Cavite) — Casual tapsihan / silog spot.",
+      "- **Gracia's Tapsihan & Oscar's Tapsihan** (Naic, Cavite) — Local tapsihan / silog stops serving tapsilog and Filipino rice meals.",
+      "- **Naic Public Market Eateries** (Town center / Poblacion area, Naic, Cavite) — Market stalls and carinderia meals near Naic Church — good for goto / lugaw / everyday meals. Please verify the exact stall locally.",
+      "- **Ben's Halo-Halo** (Naic, Cavite) — Dessert / snack stop for halo-halo.",
+      "",
+      "Are you near Naic Church / Town Proper, Sabang, or Timalan? I can narrow this to the closest area.",
+    ].join("\n");
+  }
   const wantsLocation = q.includes("where is") || q.includes("municipality of naic") || q.includes("location of naic");
   const wantsBeach = q.includes("beach") || q.includes("coast") || q.includes("resort") || q.includes("pool") || q.includes("torres");
   const wantsTown = q.includes("church") || q.includes("hacienda") || q.includes("plaza");
@@ -403,7 +446,9 @@ function parseImageDataUrl(dataUrl) {
 
 app.post("/api/ask", async (req, res) => {
   try {
-    const { message, mode, image } = req.body;
+    const { message, mode, image, history } = req.body;
+    // history: [{role:"user"|"assistant", text:"..."}] - last turns from the frontend.
+    // This is what makes "remove the beach" / "what was the first place?" work.
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "Please enter a question about Naic, Cavite." });
@@ -413,13 +458,28 @@ app.post("/api/ask", async (req, res) => {
     const allowedModes = ["Ask a Question", "Plan a Day Trip", "Find Local Food"];
     const activeMode = allowedModes.includes(mode) ? mode : "Ask a Question";
 
-    if (mentionsOutsideNaic(sanitizedMessage) || asksForHistory(sanitizedMessage)) {
+    // Only refuse when the request itself is for an outside-Naic destination.
+    // "From Manila to Naic" and heritage questions are NOT refusals (see helpers above).
+    if (mentionsOutsideNaic(sanitizedMessage)) {
       return res.json({ answer: REFUSAL_MESSAGE });
     }
 
+    // Build Gemini contents WITH history so follow-ups resolve correctly.
+    const cleanHistory = Array.isArray(history) ? history
+      .filter((h) => h && typeof h.text === "string" && h.text.trim())
+      .slice(-8) // last 8 turns = enough context, keeps cost low
+      .map((h) => ({
+        role: h.role === "assistant" ? "model" : "user",
+        parts: [{ text: String(h.text).slice(0, 1200) }],
+      })) : [];
     const userPrompt = `[Selected Mode: ${activeMode}]\nVisitor Message: ${sanitizedMessage}`;
     const imagePart = parseImageDataUrl(image);
-    const contents = imagePart ? [userPrompt, imagePart] : userPrompt;
+    const contents = [
+      ...cleanHistory,
+      imagePart
+        ? { role: "user", parts: [{ text: userPrompt }, imagePart] }
+        : { role: "user", parts: [{ text: userPrompt }] },
+    ];
 
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
@@ -427,7 +487,7 @@ app.post("/api/ask", async (req, res) => {
       config: {
         systemInstruction: RASA_SYSTEM_PROMPT,
         temperature: 0.2,
-        maxOutputTokens: 700,
+        maxOutputTokens: 900,
       },
     });
 
@@ -435,8 +495,12 @@ app.post("/api/ask", async (req, res) => {
 
     if (!reply) {
       reply = buildFallbackItinerary(sanitizedMessage, activeMode);
-    } else if (mentionsOutsideNaic(reply) || asksForHistory(reply)) {
+    } else if (mentionsOutsideNaic(reply) && !/\bnaic\b/i.test(reply)) {
+      // Only refuse a reply that is actually about an outside destination,
+      // not a reply that mentions Manila as a starting point for a Naic trip.
       reply = REFUSAL_MESSAGE;
+    } else if (asksForDeepHistoryLesson(sanitizedMessage) && reply) {
+      reply += "\n\nNote: I can only share short visitor notes for heritage spots, not a full history lesson.";
     }
 
     return res.json({ answer: reply });
