@@ -170,6 +170,23 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
 }
 .chat-head strong { font-family: var(--font-head); font-weight: 800; color: var(--green); display: block; }
 .chat-head small { color: var(--muted); }
+.new-chat-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1.5px solid #E6DFCC;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--green);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: background .15s ease, border-color .15s ease;
+}
+.new-chat-btn:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+}
 .avatar {
   width: 42px; height: 42px; flex: none;
   border-radius: 50%;
