@@ -13,6 +13,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "16kb" }));
+// Serve frontend from project root (index.html / app.js / style.css live here),
+// plus public/ if you later move them there.
+app.use(express.static(__dirname));
 app.use(express.static(path.join(__dirname, "public")));
 
 if (!process.env.GEMINI_API_KEY) {
@@ -55,48 +58,6 @@ You are RASA NAIC, the official-style AI Tourism Assistant exclusively for the m
   "I'm RASA NAIC, and I can only assist with tourism, attractions, food, history, directions, and safety tips within Naic, Cavite. What would you like to explore in Naic?"
 `.trim();
 
-const MODELS_TO_TRY = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
-
-function getErrorStatus(error) {
-  return error?.status ?? error?.error?.code ?? null;
-}
-
-async function generateWithRetryAndFallback(baseParams, retriesPerModel = 2, baseDelayMs = 500) {
-  let lastError;
-
-  for (const model of MODELS_TO_TRY) {
-    for (let attempt = 0; attempt <= retriesPerModel; attempt++) {
-      try {
-        return await ai.models.generateContent({
-          ...baseParams,
-          model,
-        });
-      } catch (error) {
-        lastError = error;
-        const status = getErrorStatus(error);
-        const isTransient = status === 503 || status === 429;
-
-        if (!isTransient) {
-          throw error;
-        }
-
-        if (attempt < retriesPerModel) {
-          const jitterMs = Math.floor(Math.random() * 200);
-          const delayMs = baseDelayMs * Math.pow(2, attempt) + jitterMs;
-          console.warn(
-            `Model ${model} returned ${status}. Retrying in ${delayMs}ms (attempt ${attempt + 1}/${retriesPerModel})...`
-          );
-          await new Promise((resolve) => setTimeout(resolve, delayMs));
-        } else {
-          console.warn(`Model ${model} exhausted retries (${status}). Trying fallback model if available...`);
-        }
-      }
-    }
-  }
-
-  throw lastError;
-}
-
 app.post("/api/ask", async (req, res) => {
   try {
     const { message, mode } = req.body;
@@ -106,12 +67,16 @@ app.post("/api/ask", async (req, res) => {
     }
 
     const sanitizedMessage = message.trim().slice(0, 600);
-    const allowedModes = ["Ask a Question", "Plan a Day Trip", "Find Local Food"];
-    const activeMode = allowedModes.includes(mode) ? mode : "Ask a Question";
+    const MODE_MAP = {
+      ask: "Ask a Question", daytrip: "Plan a Day Trip", food: "Find Local Food",
+      "Ask a Question": "Ask a Question", "Plan a Day Trip": "Plan a Day Trip", "Find Local Food": "Find Local Food",
+    };
+    const activeMode = MODE_MAP[mode] || "Ask a Question";
 
     const userPrompt = `[Selected Mode: ${activeMode}]\nUser Query: ${sanitizedMessage}`;
 
-    const response = await generateWithRetryAndFallback({
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash-lite",
       contents: userPrompt,
       config: {
         systemInstruction: RASA_SYSTEM_PROMPT,
@@ -120,28 +85,24 @@ app.post("/api/ask", async (req, res) => {
       },
     });
 
-    const reply =
-      response.text?.trim() ||
+    const reply = response.text?.trim() ||
       "I couldn't generate a response right now. Please try asking about Naic, Cavite again.";
 
     return res.json({ answer: reply });
   } catch (error) {
-    const status = getErrorStatus(error);
-    console.error("Gemini API Error:", {
-      status,
-      message: error?.message,
-    });
-
-    if (status === 503 || status === 429) {
-      return res.status(503).json({
-        error: "RASA NAIC is experiencing high demand right now. Please try again in a moment.",
-      });
-    }
-
+    console.error("Gemini API Error:", error);
     return res.status(500).json({
       error: "RASA NAIC is temporarily unavailable. Please try again in a moment.",
     });
   }
+});
+
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+
+// SPA fallback: any non-API GET returns index.html so / loads the app
+app.get("*", (req, res) => {
+  if (req.path.startsWith("/api/")) return res.status(404).json({ error: "Not found" });
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.listen(PORT, () => {
