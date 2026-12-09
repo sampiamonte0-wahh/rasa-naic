@@ -23,7 +23,7 @@ if (!process.env.GEMINI_API_KEY) {
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const REFUSAL_MESSAGE =
-  "I'm RASA NAIC, and I can only share information about places, history, food, and visitor tips inside Naic, Cavite—without giving directions or outside-Naic details. What would you like to explore in Naic?";
+  "I'm RASA NAIC, and I can only share information about places, food, and visitor tips inside Naic, Cavite—without giving directions or outside-Naic details. What would you like to explore in Naic?";
 
 const NAIC_KNOWLEDGE_BASE = {
   municipality: "Naic, Cavite, Philippines",
