@@ -42,9 +42,9 @@
 
   /* ---------- modes ---------- */
   const MODES = {
-    ask: { label: "Ask a Question", placeholder: "Ask anything about Naic…" },
+    ask: { label: "Ask a Question", placeholder: "Ask about Naic destinations or itineraries…" },
     daytrip: { label: "Plan a Day Trip", placeholder: "e.g. Day trip for 4 friends, ₱1,500 budget each" },
-    food: { label: "Find Local Food", placeholder: "e.g. Cheap lunch near Naic Church?" },
+    food: { label: "Find Local Food", placeholder: "e.g. Food stops near Naic Town Plaza or Timalan?" },
   };
   let mode = "ask";
 
@@ -73,12 +73,14 @@
     })
   );
   function modeIntro(m) {
-    if (m === "daytrip") return "🗺️ Day Trip mode! Tell me who's coming, your budget, and what you like (history, beach, Torres Farm, food) and I'll plan your Naic day.";
-    if (m === "food") return "🍲 Food mode! Ask me where to eat in Naic: palengke eats, merienda, fast food, or a sit-down meal.";
-    return "💬 Ask me anything about Naic, Cavite.";
+    if (m === "daytrip") return "🗺️ Day Trip mode! Tell me your interests (beaches, food, nature, or family-friendly spots) and how much time you have, and I'll create a simple Naic itinerary for you.";
+    if (m === "food") return "🍲 Food mode! Ask me about local restaurants, food spots, and popular eats inside Naic, Cavite.";
+    return "💬 Ask me about travel destinations, beaches, resorts, food spots, itineraries, or directions inside Naic, Cavite!";
   }
 
   /* ---------- chat ---------- */
+  const WELCOME_HTML =
+    'Kumusta! 👋 I\'m <b>RASA</b>, your guide to <b>Naic, Cavite</b>. Ask me about travel destinations, day-trip itineraries, beaches, resorts, local food spots, or directions within Naic!';
   let attachment = null; // { dataUrl }
   let busy = false;
 
@@ -102,6 +104,7 @@
   }
   function formatText(t) {
     return escapeHTML(t)
+      .replace(/^###\s+(.+)$/gm, "<b>$1</b>")
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/^\s*[-*]\s+/gm, "• ");
   }
@@ -111,6 +114,24 @@
     return data.reply || data.answer || data.response || data.message || data.text || data.output ||
       (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
   }
+
+  function resetChat() {
+    if (busy) return;
+    if (listening && rec) {
+      rec.stop();
+    }
+    clearAttachment();
+    input.value = "";
+    messages.innerHTML = "";
+    const welcome = document.createElement("div");
+    welcome.className = "msg bot";
+    welcome.innerHTML = WELCOME_HTML;
+    messages.appendChild(welcome);
+    messages.scrollTop = 0;
+    input.focus();
+  }
+
+  $("#new-chat-btn").addEventListener("click", resetChat);
 
   async function send(text) {
     if (busy) return;
@@ -249,7 +270,7 @@
   const GALLERY = [
     ["naic-church.jpg", "Naic Church", "Diocesan Shrine of the Immaculate Conception"],
     ["naic-church-fiesta.jpg", "Naic Church Fiesta", "Banderitas during the town fiesta"],
-    ["casa-hacienda.jpg", "Casa Hacienda de Naic", "Where the Naic Military Agreement was signed"],
+    ["casa-hacienda.jpg", "Casa Hacienda de Naic", "Estate landmark in Naic"],
     ["welcome-naic.jpg", "Welcome to Naic", "The town's welcome landmark"],
     ["naic-beach-aerial.jpg", "Naic Coastline", "Manila Bay shore from above"],
     ["torres-castle.jpg", "Torres Farm Castle", "Timalan, Naic"],
@@ -262,11 +283,11 @@
     ["torres-pool.jpg", "Torres Farm Pool", "Resort swimming pool"],
     ["torres-seating.jpg", "Torres Farm Seating", "Wagon-wheel picnic tables"],
     ["naic-church-interior.jpg", "Inside Naic Church", "Church interior"],
-    ["casa-hacienda-marker.jpg", "Casa Hacienda Marker", "Historical marker"],
+    ["casa-hacienda-marker.jpg", "Casa Hacienda Marker", "Landmark marker in Naic"],
     ["naic-plaza.jpg", "Naic Town Plaza", "Poblacion, Naic"],
     ["naic-market.jpg", "Naic Public Market", "Local food and goods"],
     ["naic-hall.jpg", "Naic Municipal Hall", "Town government center"],
-    ["naic-terminal.jpg", "Naic Terminal", "Jeepney and bus terminal"],
+    ["naic-terminal.jpg", "Naic Terminal", "Local transport hub in Naic"],
     ["sabang-naic.jpg", "Sabang, Naic", "Coastal barangay"],
   ];
   const gallery = $("#gallery");
@@ -280,7 +301,7 @@
     cap.className = "g-cap";
     cap.innerHTML = "<strong>" + escapeHTML(title) + "</strong><span>" + escapeHTML(sub) + "</span>";
     b.appendChild(cap);
-    b.addEventListener("click", () => window.askAI("Tell me about " + title + " in Naic, Cavite."));
+    b.addEventListener("click", () => window.askAI("Tell me about " + title + " as a destination in Naic, Cavite."));
     gallery.appendChild(b);
   });
 
@@ -332,7 +353,7 @@
     btn.type = "button";
     btn.className = "iw-ask";
     btn.textContent = "Ask RASA about this";
-    btn.addEventListener("click", () => { if (onAsk) onAsk(); window.askAI("Tell me about " + p.name + " in Naic, Cavite."); });
+    btn.addEventListener("click", () => { if (onAsk) onAsk(); window.askAI("Tell me about " + p.name + " as a destination in Naic, Cavite."); });
     wrap.append(h, c, btn);
     return wrap;
   }
