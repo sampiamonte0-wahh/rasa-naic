@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RASA NAIC – Your AI Guide to Naic, Cavite</title>
+  <meta name="description" content="RASA NAIC is an AI tourism assistant for Naic, Cavite, Philippines. Ask questions, plan a day trip, and find local food.">
+  <meta name="theme-color" content="#0F3D2E">
+  <!-- Optional: paste a browser-restricted Google Maps JavaScript API key here to use Google Maps.
+       If left empty, a built-in map locked to Naic is shown instead. -->
+  <meta name="google-maps-key" content="">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- ===== HERO (photo collage background) ===== -->
+  <section class="hero" id="top">
+    <div class="collage" id="hero-collage" aria-hidden="true">
+      <img src="/images/naic-church.jpg" alt="">
+      <img src="/images/casa-hacienda.jpg" alt="">
+      <img src="/images/torres-castle.jpg" alt="">
+      <img src="/images/torres-eiffel.jpg" alt="">
+      <img src="/images/torres-bigben.jpg" alt="">
+      <img src="/images/torres-airplane.jpg" alt="">
+      <img src="/images/torres-liberty.jpg" alt="">
+      <img src="/images/torres-sphinx.jpg" alt="">
+      <img src="/images/torres-airport.jpg" alt="">
+      <img src="/images/torres-pool.jpg" alt="">
+      <img src="/images/torres-seating.jpg" alt="">
+      <img src="/images/welcome-naic.jpg" alt="">
+      <img src="/images/naic-beach-aerial.jpg" alt="">
+      <img src="/images/naic-church-fiesta.jpg" alt="">
+    </div>
+    <div class="collage-overlay" aria-hidden="true"></div>
+
+    <div class="hero-inner">
+      <!-- 1. HEADER -->
+      <header class="site-header">
+        <span class="badge">📍 Naic Only</span>
+        <h1>RASA NAIC</h1>
+        <p class="subtitle">Your AI Guide to Naic, Cavite</p>
+      </header>
+
+      <!-- 2. HERO MODES -->
+      <nav class="modes" aria-label="Assistant modes">
+        <button class="mode-btn active" data-mode="ask" type="button">
+          <span class="mode-ico">💬</span> Ask a Question
+        </button>
+        <button class="mode-btn" data-mode="daytrip" type="button">
+          <span class="mode-ico">🗺️</span> Plan a Day Trip
+        </button>
+        <button class="mode-btn" data-mode="food" type="button">
+          <span class="mode-ico">🍲</span> Find Local Food
+        </button>
+      </nav>
+
+      <!-- 3. CHAT BOX -->
+      <section class="card chat" id="chat" aria-label="Chat with RASA">
+        <div class="chat-head">
+          <div class="avatar" aria-hidden="true">R</div>
+          <div>
+            <strong>RASA</strong>
+            <small id="mode-label">Mode: Ask a Question</small>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite">
+          <div class="msg bot">Kumusta! 👋 I'm <b>RASA</b>, your guide to <b>Naic, Cavite</b>. Ask me about the church, Casa Hacienda, Torres Farm, the beaches, food, or how to get here.</div>
+        </div>
+
+        <div class="attach-preview" id="attach-preview" hidden>
+          <img id="preview-img" alt="Photo preview">
+          <span>Photo attached</span>
+          <button type="button" class="remove-attach" id="remove-attach" aria-label="Remove photo">✕</button>
+        </div>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <input type="text" id="chat-input" placeholder="Ask anything about Naic…" aria-label="Your message" maxlength="1000">
+          <button type="submit" class="send-btn" id="send-btn">Send</button>
+        </form>
+
+        <div class="tools">
+          <button type="button" class="tool-btn" id="camera-btn">📷 Camera</button>
+          <button type="button" class="tool-btn" id="photo-btn">🖼️ Send Photo</button>
+          <button type="button" class="tool-btn" id="mic-btn" aria-pressed="false">🎤 Mic</button>
+          <select id="mic-lang" class="mic-lang" aria-label="Voice language">
+            <option value="en-PH">English (PH)</option>
+            <option value="fil-PH">Filipino</option>
+          </select>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+        <input type="file" id="photo-input" accept="image/*" hidden>
+      </section>
+    </div>
+  </section>
+
+  <main>
+    <!-- 4. MAP -->
+    <section class="section" id="map-section">
+      <h2>Map of Naic</h2>
+      <p class="section-sub">The map starts in Naic and only lists Naic places. Tap a place to move the map and ask RASA about it.</p>
+      <div class="filters" id="map-filters" role="group" aria-label="Map filters">
+        <button type="button" class="chip active" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="history">History</button>
+        <button type="button" class="chip" data-filter="beach">Beach</button>
+        <button type="button" class="chip" data-filter="food">Food</button>
+        <button type="button" class="chip" data-filter="town">Town</button>
+        <button type="button" class="chip" data-filter="safety">Safety</button>
+      </div>
+      <div class="map-card card">
+        <iframe id="google-map-frame" title="Google Map of Naic, Cavite" src="https://maps.google.com/maps?q=Naic%2C%20Cavite&t=&z=14&ie=UTF8&iwloc=&output=embed" style="width:100%;height:420px;border:0" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="map-actions" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px">
+          <button type="button" class="chip map-place-btn active" data-place="Naic, Cavite">Naic Center</button>
+          <button type="button" class="chip map-place-btn" data-place="Torres Farm Hotel and Resort, Timalan, Naic, Cavite">Torres Farm</button>
+          <button type="button" class="chip map-place-btn" data-place="Diocesan Shrine of the Immaculate Conception, Naic, Cavite">Naic Church</button>
+          <button type="button" class="chip map-place-btn" data-place="Naic Public Market, Naic, Cavite">Public Market</button>
+          <button type="button" class="chip map-place-btn" data-place="Timalan Beach, Naic, Cavite">Timalan Beach</button>
+          <button type="button" class="chip map-place-btn" id="back-to-naic" data-place="Naic, Cavite">⬅ Back to Naic</button>
+        </div>
+        <p style="padding:0 10px 10px;margin:0;font-size:13px;color:#444">Map shows Naic only. Use <b>+ / −</b> to zoom, drag the yellow pegman for Street View. If you drag outside Naic, tap <b>⬅ Back to Naic</b>. The free Google embed cannot hard-lock panning — only the Google Maps API with a key can.</p>
+      </div>
+      <p class="map-note">Map: Google Maps embed (free, no API key). Barangay pins are barangay centers (approximate).</p>
+    </section>
+
+    <!-- 5. PHOTO GALLERY -->
+    <section class="section" id="gallery-section">
+      <h2>Explore Naic in Photos</h2>
+      <p class="section-sub">Tap a photo to ask RASA about it.</p>
+      <div class="gallery" id="gallery"></div>
+      <p class="credits">Photos: Wikimedia Commons (CC BY-SA) / Torres Farm Official Facebook / Real visitor blogs. For educational / school project use only. Credits to original photographers.</p>
+    </section>
+
+    <!-- 6. QUICK QUESTIONS -->
+    <section class="section" id="quick-section">
+      <h2>Quick Questions</h2>
+      <div class="quick" id="quick">
+        <button type="button" class="q-chip">1-day itinerary for barkada</button>
+        <button type="button" class="q-chip">Where to eat in Naic?</button>
+        <button type="button" class="q-chip">How to commute from Manila to Naic?</button>
+        <button type="button" class="q-chip">What is Torres Farm?</button>
+      </div>
+    </section>
+  <section class="section" id="all-locations-section">
+      <h2>All Locations in Naic</h2>
+      <p class="section-sub"><span id="all-locations-count"></span> — every barangay, school, resort, church, food place, pharmacy, gas station, and government office in Naic. Tap any place to move the map to its exact pin and ask RASA.</p>
+      <input type="search" id="all-locations-search" placeholder="Search any place in Naic… e.g. Torres, Sabang, Jollibee, elementary" aria-label="Search places in Naic" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #ccc;margin-bottom:12px;font-size:15px">
+      <select id="all-locations-category" aria-label="Filter by category" style="width:100%;padding:12px;border-radius:12px;border:1px solid #ccc;margin-bottom:12px;font-size:15px"><option value="all">All categories</option><option value="barangay">Barangays (30)</option><option value="school">Schools</option><option value="beach">Beaches & Resorts</option><option value="food">Food</option><option value="history">History & Churches</option><option value="town">Town & Government</option><option value="safety">Health & Safety</option></select>
+      <button type="button" id="load-all-naic-btn" style="width:100%;padding:12px;border-radius:12px;border:0;background:#0F3D2E;color:#fff;font-weight:700;margin-bottom:8px;cursor:pointer">📍 Load ALL Locations in Naic (from live map)</button><p id="all-locations-status" style="font-size:13px;color:#444;margin:0 0 12px">Showing 47 base places. Tap Load ALL to fetch every named place in Naic from the map database.</p><div id="all-locations-list" class="loc-list"></div>
+      <p class="map-note">Not every private house or tiny sari-sari store is listed — no official list exists for those. Every public / commercial location a visitor would ask about is listed. If a place is missing, the AI will say so and suggest the closest listed place.</p>
+    </section>
+  </main>
+
+  <!-- 7. FOOTER (faded collage) -->
+  <footer class="site-footer">
+    <div class="collage collage-faded" id="footer-collage" aria-hidden="true"></div>
+    <div class="footer-overlay" aria-hidden="true"></div>
+    <div class="footer-inner">
+      <p class="footer-brand">RASA NAIC</p>
+      <p>RASA NAIC - Introduction to Computing | Naic, Cavite</p>
+      <a href="#top" class="to-top">↑ Back to top</a>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
